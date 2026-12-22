@@ -117,9 +117,62 @@ admission are separate receipts. Source readiness grants no install, account/cre
 or mailbox effects. Retain the prior accepted registry/source/version; rollback uses that supported
 source under the same ownership/window rules.
 
+[The 2026-10-26 installation observation](installed-status-2026-10-26.md) is a dated record of the
+1.0.7-ppehal.2 install, not the current state of any host.
+
+### Install, retarget or roll back
+
+Marketplace `openai-codex` is one registration shared with upstream; the tag in its source selects the
+build. Run these in a shell within the agreed window, with `<tag>` such as `v1.0.7-ppehal.3`:
+
+1. Record the current state: `claude plugin marketplace list` (source and tag) and
+   `claude plugin list` (installed `codex@openai-codex` version). That tag is the rollback target.
+2. If `openai-codex` is already registered from another repository or tag, first set
+   `extraKnownMarketplaces["openai-codex"].source` in the user settings (`~/.claude/settings.json`)
+   to `{"source": "github", "repo": "ppehal/codex-plugin-cc", "ref": "<tag>"}`. Without that edit step 3
+   fails with `its source doesn't match its extraKnownMarketplaces entry`. Change nothing else there.
+   A first install skips this step.
+3. `claude plugin marketplace add 'ppehal/codex-plugin-cc#<tag>'`
+4. First install: `claude plugin install codex@openai-codex`. Already installed:
+   `claude plugin update codex@openai-codex`.
+5. Verify with `claude plugin list` and the `gitCommitSha` in
+   `~/.claude/plugins/installed_plugins.json`, which must equal `git rev-parse '<tag>^{commit}'`.
+   Then restart Claude Code and run `/codex:setup`.
+
+Rollback is the same procedure with the recorded tag; `update` also moves to an older version. A
+rollback to upstream uses the `openai/codex-plugin-cc` source without `ref`. Upstream and tags before
+`v1.0.7-ppehal.3` lack preserved patch 5, so long sessions can fail with E2BIG again. An already running broker
+keeps the old code until it exits, so verify a new build with a broker started after the update.
+
+## Release
+
+1. On a branch: `npm run bump-version -- <version>` (`1.0.7-ppehal.N`; it updates `package.json`,
+   `package-lock.json`, `plugin.json` and `marketplace.json`). By hand, move the `Unreleased` entries of
+   `plugins/codex/CHANGELOG.md` under the new version and update the version in this document and the
+   tag in the README install command.
+2. Run the checks below, open a PR to `main` and merge after `Pull Request CI` passes. CI runs only on
+   pull requests, never on `main` or tags.
+3. Tag the merged commit with an annotated tag `v<version>` and push the tag. Hosts install by tag, so
+   never move a published tag; release the next `N` instead.
+4. Install on each host with the procedure above. Merging or tagging updates no host.
+
+## State and logs
+
+Per-workspace state is in `<plugin data>/state/<workspace name>-<hash>/`: `state.json` (review gate
+setting and job index), `jobs/` (job records and logs) and `broker.json` (endpoint, PID and log path of
+the shared broker). Plugin data is `CLAUDE_PLUGIN_DATA`; without it state goes to
+`<OS temp dir>/codex-companion/`. The broker's own log is `broker.log` in its `cxc-*` temp directory
+and is deleted when the broker is torn down. Start with `/codex:status <job-id>`, then the job log, then the broker log.
+
+Job records are not an archive: SessionEnd deletes the ending session's jobs with their logs, and each
+workspace keeps the 50 most recently updated ones. Save a needed result or its Codex session ID first.
+Records contain prompts and results; treat them as private.
+
 ## Verification
 
-Run `npm ci`, `npm test`, `npm run build`, `npm run check-version`. The complete original suite remains
+Run `npm ci`, `npm test`, `npm run build`, `npm run check-version` on Node.js 22 or later.
+`npm run build` generates protocol types with the `codex` CLI, so it must be on `PATH`; CI installs the
+current `@openai/codex`. The complete original suite remains
 the upstream compatibility oracle; new cases exercise public CLI, detached status/result, admission,
 input snapshots, fallback and preserved patches. No new CI runner/workflow is introduced. Keep fixture
 HOME/TMPDIR/plugin data private; reclaim detached fake brokers only through their exact owned scope.

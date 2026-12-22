@@ -24,11 +24,13 @@ they already have.
 
 ## Install
 
-Add the marketplace in Claude Code:
+Add the marketplace in Claude Code. For this fork, pin its release tag (`openai/codex-plugin-cc` would install the upstream plugin without the fork's changes):
 
 ```bash
-/plugin marketplace add openai/codex-plugin-cc
+/plugin marketplace add ppehal/codex-plugin-cc#v1.0.7-ppehal.3
 ```
+
+If the `openai-codex` marketplace is already registered from another source or tag, follow [Install, retarget or roll back](docs/managed-fork.md#install-retarget-or-roll-back) instead.
 
 Install the plugin:
 
