@@ -147,9 +147,9 @@ keeps the old code until it exits, so verify a new build with a broker started a
 ## Release
 
 1. On a branch: `npm run bump-version -- <version>` (`1.0.7-ppehal.N`; it updates `package.json`,
-   `package-lock.json`, `plugin.json` and `marketplace.json`). By hand, move the `Unreleased` entries of
-   `plugins/codex/CHANGELOG.md` under the new version and update the version in this document and the
-   tag in the README install command.
+   `package-lock.json`, `plugin.json`, `marketplace.json`, the current version and example tag in this
+   document and the tag in the README install command). By hand, move the `Unreleased` entries of
+   `plugins/codex/CHANGELOG.md` under the new version.
 2. Run the checks below, open a PR to `main` and merge after `Pull Request CI` passes. CI runs only on
    pull requests, never on `main` or tags.
 3. Tag the merged commit with an annotated tag `v<version>` and push the tag. Hosts install by tag, so

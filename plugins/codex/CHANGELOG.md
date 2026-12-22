@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Breaking:** Node.js 22 is the minimum supported version (was 18.18).
+- Document in the companion usage that `status` accepts `--wait`, `--timeout-ms` and `--poll-interval-ms`, and that `review`/`adversarial-review --background` still run in the foreground.
 
 ## 1.0.7-ppehal.3
 

@@ -83,9 +83,13 @@ function printUsage() {
       "  node scripts/codex-companion.mjs task [--help|-h] [--background] [--write] [--resume-last|--resume|--fresh] [--model <model|spark>] [--effort <none|minimal|low|medium|high|xhigh>] [prompt]",
       "  node scripts/codex-companion.mjs task --permissions <id> --permissions-policy-file <json> [--fresh] [--background] [prompt]",
       "  node scripts/codex-companion.mjs transfer [--source <claude-jsonl>] [--json]",
-      "  node scripts/codex-companion.mjs status [job-id] [--all] [--json]",
+      "  node scripts/codex-companion.mjs status [job-id] [--wait] [--timeout-ms <ms>] [--poll-interval-ms <ms>] [--all] [--json]",
       "  node scripts/codex-companion.mjs result [job-id] [--json]",
-      "  node scripts/codex-companion.mjs cancel [job-id] [--json]"
+      "  node scripts/codex-companion.mjs cancel [job-id] [--json]",
+      "",
+      "Notes:",
+      "  review and adversarial-review accept --background but always run in the foreground; the caller must detach the process.",
+      "  status --wait requires a job id; --timeout-ms and --poll-interval-ms apply only with --wait."
     ].join("\n")
   );
 }

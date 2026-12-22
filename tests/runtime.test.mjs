@@ -179,6 +179,13 @@ test("task help stays local before task inputs or provider state are resolved", 
   }
 });
 
+test("companion usage lists the status wait options and the foreground-only review behavior", () => {
+  const result = run("node", [SCRIPT, "help"], { cwd: ROOT });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, / status \[job-id\] \[--wait\] \[--timeout-ms <ms>\] \[--poll-interval-ms <ms>\] \[--all\] \[--json\]/);
+  assert.match(result.stdout, /review and adversarial-review accept --background but always run in the foreground/);
+});
+
 test("task help parsing preserves literal and option-value boundaries", () => {
   const repo = makeTempDir();
   const binDir = makeTempDir();
