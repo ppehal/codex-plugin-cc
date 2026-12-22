@@ -72,6 +72,33 @@ const TARGETS = [
   }
 ];
 
+// Each pattern has three groups: text before the version, the version, text after it.
+// Only current-version references belong here; historical mentions must keep their version.
+const TEXT_TARGETS = [
+  {
+    file: "docs/managed-fork.md",
+    values: [
+      {
+        label: "fork version",
+        pattern: /(Version `)([^`\s]+)(` identifies this fork)/
+      },
+      {
+        label: "example install tag",
+        pattern: /(`<tag>` such as `v)([^`\s]+)(`)/
+      }
+    ]
+  },
+  {
+    file: "README.md",
+    values: [
+      {
+        label: "install tag",
+        pattern: /(\/plugin marketplace add ppehal\/codex-plugin-cc#v)(\S+)()/
+      }
+    ]
+  }
+];
+
 function usage() {
   return [
     "Usage:",
@@ -79,7 +106,7 @@ function usage() {
     "  node scripts/bump-version.mjs --check [version]",
     "",
     "Options:",
-    "  --check       Verify manifest versions. Uses package.json when version is omitted.",
+    "  --check       Verify manifest and documentation versions. Uses package.json when version is omitted.",
     "  --root <dir>  Run against a different repository root.",
     "  --help       Print this help."
   ].join("\n");
@@ -147,6 +174,22 @@ function writeJson(root, file, json) {
   fs.writeFileSync(filePath, `${JSON.stringify(json, null, 2)}\n`);
 }
 
+function readText(root, file) {
+  return fs.readFileSync(path.join(root, file), "utf8");
+}
+
+function renderText(root, target, version) {
+  const before = readText(root, target.file);
+  let after = before;
+  for (const value of target.values) {
+    if (!value.pattern.test(after)) {
+      throw new Error(`Could not find the ${value.label} in ${target.file}.`);
+    }
+    after = after.replace(value.pattern, (_match, prefix, _version, suffix) => `${prefix}${version}${suffix}`);
+  }
+  return { file: target.file, before, after };
+}
+
 function readPackageVersion(root) {
   const packageJson = readJson(root, "package.json");
   if (typeof packageJson.version !== "string") {
@@ -169,11 +212,23 @@ function checkVersions(root, expectedVersion) {
     }
   }
 
+  for (const target of TEXT_TARGETS) {
+    const text = readText(root, target.file);
+    for (const value of target.values) {
+      const actual = text.match(value.pattern)?.[2];
+      if (actual !== expectedVersion) {
+        mismatches.push(`${target.file} ${value.label}: expected ${expectedVersion}, found ${actual ?? "<missing>"}`);
+      }
+    }
+  }
+
   return mismatches;
 }
 
 function bumpVersion(root, version) {
   const changedFiles = [];
+  // Render the documents first so a missing reference fails before any file is written.
+  const documents = TEXT_TARGETS.map((target) => renderText(root, target, version));
 
   for (const target of TARGETS) {
     const json = readJson(root, target.file);
@@ -186,6 +241,13 @@ function bumpVersion(root, version) {
     if (JSON.stringify(json) !== before) {
       writeJson(root, target.file, json);
       changedFiles.push(target.file);
+    }
+  }
+
+  for (const document of documents) {
+    if (document.after !== document.before) {
+      fs.writeFileSync(path.join(root, document.file), document.after);
+      changedFiles.push(document.file);
     }
   }
 
